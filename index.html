@@ -174,8 +174,12 @@ body.editing .chT{font-size:clamp(26px,3.4vw,52px);margin-top:8px}
 
 <!-- 03 ANDRESSA — onda de áudio -->
 <style>
-.wave{display:flex;gap:5px;align-items:center;justify-content:flex-end;height:70px;margin:clamp(18px,3vh,34px) 0}
-.wave i{display:block;width:5px;border-radius:3px;background:var(--red);height:20%;animation:w 1.1s ease-in-out infinite alternate;animation-delay:calc(var(--d)*-90ms)}
+.wave{all:unset;box-sizing:border-box;cursor:pointer;display:flex;gap:5px;align-items:center;justify-content:flex-end;height:70px;margin:clamp(18px,3vh,34px) 0;padding:6px 0;position:relative}
+.wave:focus-visible{outline:2px solid var(--red);outline-offset:8px;border-radius:4px}
+.wave i{display:block;width:5px;border-radius:3px;background:var(--red);height:var(--h,20%);opacity:.75;transition:height .18s ease-out,opacity .3s,background .3s}
+.wave:hover i{opacity:1}
+.wave.playing i{opacity:1;transition:height .06s linear}
+.wave.fallback.playing i{animation:w 1.1s ease-in-out infinite alternate;animation-delay:calc(var(--d)*-90ms)}
 @keyframes w{to{height:100%}}
 .words{display:flex;gap:clamp(16px,3vw,48px);flex-wrap:wrap;justify-content:flex-end}
 .words span{font-size:clamp(26px,3.6vw,58px)}
@@ -187,7 +191,8 @@ body.editing .chT{font-size:clamp(26px,3.4vw,52px);margin-top:8px}
 <div class="in" style="align-items:flex-end;text-align:right">
 <p class="lbl red r" data-e="and.lbl">Passaporte pro Crime</p>
 <h2 class="serif t1 r" style="--i:1;margin:.1em 0 0;font-size:clamp(60px,min(14vw,21vh),250px)"><span data-e="and.n1">Andressa</span><br><span class="it" data-e="and.n2">Isfer</span></h2>
-<div class="wave r" style="--i:2" aria-hidden="true" id="wave"></div>
+<button class="wave r" style="--i:2" id="wave" aria-label="Ouvir trecho do Passaporte pro Crime" aria-pressed="false"></button>
+<audio id="clip" src="img/passaporte-trecho.mp3" preload="auto"></audio>
 <div class="words"><span class="serif it r" style="--i:3" data-e="and.w1">Crime real.</span><span class="serif it r" style="--i:4" data-e="and.w2">Pesquisa.</span><span class="serif it r red" style="--i:5" data-e="and.w3">Viagem.</span></div>
 <p class="lbl r" style="--i:6;margin-top:24px;opacity:.8" data-e="and.foot"></p>
 </div>
@@ -396,16 +401,20 @@ CRIME.</h2>
 .p::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(13,12,12,0) 40%,rgba(13,12,12,.95))}
 .p div{position:absolute;left:clamp(16px,3vw,48px);right:16px;bottom:clamp(90px,13vh,140px);z-index:1}
 .p .serif{display:block;font-size:clamp(30px,4.4vw,78px);margin-top:10px}
+.p .pd{margin:0;max-width:34ch;max-height:0;opacity:0;overflow:hidden;transform:translateY(12px);font:300 clamp(14px,min(1.2vw,2.1vh),20px)/1.45 var(--sans);color:var(--paper);text-shadow:0 1px 14px rgba(0,0,0,.8);transition:max-height .6s cubic-bezier(.2,.7,.2,1),opacity .45s ease .1s,transform .6s cubic-bezier(.2,.7,.2,1),margin .6s}
+.p:hover .pd,.p.act .pd,body.editing .p .pd{max-height:12em;opacity:1;transform:none;margin-top:clamp(10px,1.6vh,18px)}
+.p::after{transition:opacity .6s}
+.p:hover::after,.p.act::after{background:linear-gradient(180deg,rgba(13,12,12,.1) 20%,rgba(13,12,12,.97))}
 @media(max-width:700px){.panels{flex-direction:column}.p div{bottom:16px}}
 </style>
 <section class="s" aria-label="Três propostas">
 <div class="panels">
 <div class="p"><img src="img/brasilia-sq.jpg" alt="Congresso Nacional em Brasília"><div><span class="lbl red" data-e="rot.l1">01 / Investigação</span><span class="serif" data-e="rot.t1">CASO
-REABERTO</span></div></div>
+REABERTO</span><p class="pd" data-e="rot.d1">Docusérie investigativa que reabre um caso brasileiro por temporada.</p></div></div>
 <div class="p"><img src="img/suitcase-sq.jpg" alt="Malas de viagem antigas"><div><span class="lbl red" data-e="rot.l2">02 / Viagem</span><span class="serif" data-e="rot.t2">CARIMBO
-DO CRIME</span></div></div>
+DO CRIME</span><p class="pd" data-e="rot.d2">Andressa Isfer vai até o lugar onde cada caso aconteceu e conta a história de dentro dele.</p></div></div>
 <div class="p"><img src="img/tiara-sq.jpg" alt="Tiara de cristais sobre tecido escuro"><div><span class="lbl red" data-e="rot.l3">03 / História e folclore</span><span class="serif" data-e="rot.t3">ERA UMA VEZ
-UM CRIME</span></div></div>
+UM CRIME</span><p class="pd" data-e="rot.d3">Antologia que investiga o que há de real por trás de contos de fada e lendas.</p></div></div>
 </div>
 <p class="lbl" style="position:absolute;left:clamp(20px,6vw,110px);top:clamp(64px,10vh,110px)" data-e="rot.lbl"></p>
 </section>
@@ -464,6 +473,7 @@ const applyTexts=t=>E.forEach(el=>{const v=t&&typeof t[el.dataset.e]==='string'?
 /* animações por slide */
 const typeEl=$('#type'),countEl=$('.count');let typing=0,chanT=0;
 function enter(s){
+  if(!s.contains($('#wave'))&&!$('#clip').paused)$('#clip').pause();
   timers.splice(0).forEach(clearTimeout);clearInterval(typing);clearInterval(chanT);
   if(editing())return;
   if(s.contains(countEl)){const fin=countEl.dataset.fin||countEl.textContent;countEl.dataset.fin=fin;const m=fin.match(/^(\d+)(.*)$/s);if(m){const to=+m[1],t0=performance.now()+400;const f=t=>{const p=Math.max(0,Math.min(1,(t-t0)/1600));countEl.textContent=Math.round(to*(1-Math.pow(1-p,3)))+m[2];if(p<1&&!editing())requestAnimationFrame(f);else countEl.textContent=fin};countEl.textContent='0'+m[2];requestAnimationFrame(f)}}
@@ -515,7 +525,26 @@ const chs=$$('#chan .ch'),dots=$$('#chn i'),stat=$('#static');let ci=0;
 function chanStep(d){ci=(ci+d+chs.length)%chs.length;stat.classList.remove('zap');void stat.offsetWidth;stat.classList.add('zap');chs.forEach((c,k)=>c.classList.toggle('cur',k===ci));$$('.chbg').forEach((c,k)=>c.classList.toggle('show',k===ci));dots.forEach((c,k)=>c.classList.toggle('cur',k===ci))}
 $('.tv').addEventListener('click',e=>{if(editing()||e.target.closest('.hud'))return;clearInterval(chanT);chanStep(1);chanT=setInterval(()=>chanStep(1),3200)});
 
-$('#wave').innerHTML=Array.from({length:42},(_,i)=>`<i style="--d:${(i*7)%13}"></i>`).join('');
+/* áudio do slide da Andressa: clique toca, novo clique pausa */
+const wave=$('#wave'),clip=$('#clip'),NB=42;
+wave.innerHTML=Array.from({length:NB},(_,i)=>`<i style="--d:${(i*7)%13}"></i>`).join('');
+const bars=[...wave.children],rest=bars.map((_,i)=>18+16*Math.abs(Math.sin(i*.55))+8*Math.abs(Math.sin(i*1.7)));
+let near=-1,actx=null,an=null,fd=null,raf=0;
+const setH=(b,v)=>b.style.setProperty('--h',Math.max(8,Math.min(100,v))+'%');
+function idle(){bars.forEach((b,i)=>{const bump=near<0?0:58*Math.exp(-((i-near)**2)/18);setH(b,rest[i]+bump)})}
+idle();
+wave.addEventListener('pointermove',e=>{if(!clip.paused)return;const r=wave.getBoundingClientRect(),x=(e.clientX-r.left)/r.width;near=x*(NB-1);idle()});
+wave.addEventListener('pointerleave',()=>{near=-1;if(clip.paused)idle()});
+function loop(){if(clip.paused)return;an.getByteFrequencyData(fd);const n=fd.length;bars.forEach((b,i)=>{const k=Math.floor(Math.pow((i+1)/NB,1.6)*n*.55);const v=fd[k]/255;setH(b,12+Math.pow(v,.8)*120)});raf=requestAnimationFrame(loop)}
+function playClip(){
+  try{if(!actx){actx=new (window.AudioContext||window.webkitAudioContext)();const src=actx.createMediaElementSource(clip);an=actx.createAnalyser();an.fftSize=256;an.smoothingTimeConstant=.7;fd=new Uint8Array(an.frequencyBinCount);src.connect(an);an.connect(actx.destination)}if(actx.state==='suspended')actx.resume()}catch(e){wave.classList.add('fallback')}
+  const pr=clip.play();if(pr&&pr.catch)pr.catch(()=>stopUI());
+}
+function stopUI(){cancelAnimationFrame(raf);wave.classList.remove('playing');wave.setAttribute('aria-pressed','false');idle()}
+clip.addEventListener('play',()=>{wave.classList.add('playing');wave.setAttribute('aria-pressed','true');if(an&&!wave.classList.contains('fallback'))loop()});
+clip.addEventListener('pause',stopUI);
+clip.addEventListener('ended',()=>{clip.currentTime=0;stopUI()});
+wave.addEventListener('click',()=>{if(editing())return;clip.paused?playClip():clip.pause()});
 $('#redact').onclick=()=>{if(!editing())$('#redact').classList.add('open')};
 $('#tapeA').textContent='CASO REABERTO  •  ARQUIVO BRASÍLIA  •  NÃO ULTRAPASSE  •  '.repeat(12);
 $('#tapeB').textContent='EVIDÊNCIA  •  TESTEMUNHOS  •  MEMÓRIA  •  '.repeat(12);
